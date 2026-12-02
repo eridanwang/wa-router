@@ -27,7 +27,7 @@ In BaoTa: **Website → Go Project → Add project**.
 | Field | Value |
 | --- | --- |
 | Executable file | `/www/wwwroot/wa-router/wa-router` |
-| Project name | `wa-router` |
+| Project name | `wa_router` (the panel accepts only letters, digits and underscores) |
 | Project port | `8090`, or any free local port; it must match `-addr` below |
 | Release port | Off, so the port stays closed to the internet |
 | Execution command | `/www/wwwroot/wa-router/wa-router -addr 127.0.0.1:8090 -data /www/wwwroot/wa-router/data` |
@@ -63,10 +63,10 @@ Publish the links only after step 5. Until the Cloudflare header rule is in plac
 ## 5. Cloudflare settings
 
 - **DNS**: the domain's record is proxied (orange cloud).
-- **SSL/TLS**: encryption mode Full (strict). Always Use HTTPS: on.
+- **SSL/TLS**: encryption mode Full (strict). Always Use HTTPS: on. When other hostnames of the zone need a different mode, keep the zone's mode and give the link domain its own with a Configuration Rule (**Rules → Overview → Create rule → Configuration Rule**, available on the Free plan): match hostname equals the link domain, and set SSL to Strict ([per-hostname encryption mode](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)). Install the origin certificate before the rule takes effect, or the domain answers 526.
 - **Origin protection**, so only requests that come through your Cloudflare zone are served and the visitor's country and address can be trusted:
   1. In **设置 → 源站保护**, copy the secret.
-  2. In Cloudflare, add a request header transform rule (**Rules → Transform Rules → Modify Request Header**) for all incoming requests that sets the static header `X-Origin-Auth` to that secret ([request header modification](https://developers.cloudflare.com/rules/transform/request-header-modification/)).
+  2. In Cloudflare, add a request header transform rule (**Rules → Overview → Create rule → Request Header Transform Rule**) that sets the static header `X-Origin-Auth` to that secret ([request header modification](https://developers.cloudflare.com/rules/transform/request-header-modification/)). Match only the link domain (hostname equals the domain), so the secret never reaches the origins of other hostnames in the zone.
   3. Reload the Settings page. When it says 这次请求已带上密钥头 (this request carries the header), switch on 必须带密钥头 (header required). The switch stays disabled until the header arrives, so a broken rule cannot lock you out.
 - **Bot Fight Mode**: off. It cannot be skipped for individual paths, and Cloudflare notes it may challenge mobile app traffic, which includes in-app browsers ([Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)).
 - **Caching**: no rule is needed; Cloudflare does not cache responses that carry `Cache-Control: no-store` or `Set-Cookie`, and every link response does. Never add a Cache Everything rule for this domain ([default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)).
