@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="solo">
+<div class="brand">{{template "logo"}}<span>WA Router</span></div>
+<div class="solo-body">
+<form class="solo-form" method="post" action="{{.Base}}/setup">
+<div class="stack-6">
+<h1>初始化 WA Router</h1>
+<p class="muted">这个页面只出现一次：先证明你能访问服务器，再设置管理员密码。</p>
+</div>
+{{template "flash" .}}
+<div class="field"><label for="setup-token">初始化口令</label><input id="setup-token" name="token" type="text" autocomplete="off" spellcheck="false" placeholder="从项目日志里复制" required></div>
+<div class="field"><label for="setup-password">管理员密码（至少 12 位）</label><input id="setup-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
+<div class="field"><label for="setup-repeat">再次输入密码</label><input id="setup-repeat" name="repeat" type="password" autocomplete="new-password" minlength="12" required></div>
+<button type="submit" class="btn-primary">保存密码并登录</button>
+</form>
+<aside class="hint-box">
+<h2>去哪里找口令</h2>
+<div class="hint-item"><span class="strong">在宝塔面板里</span><span>网站 › Go 项目 › wa-router › 日志，找以 “Setup token” 开头的那一行。</span></div>
+<div class="hint-item"><span class="strong">或者在服务器上</span><span>{{.Data.SetupFile}}</span></div>
+<p class="small muted">口令只能用一次。保存密码后文件会被删除，口令随即失效。</p>
+</aside>
+</div>
+</div>
+{{end}}

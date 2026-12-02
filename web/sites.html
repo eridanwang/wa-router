@@ -1,0 +1,34 @@
+{{define "content"}}
+<main class="wide">
+<section class="hero">
+<div class="stack-12">
+<h1 class="h1-sites">{{.Data.Headline}}</h1>
+<p class="lead">{{.Data.Summary}}</p>
+</div>
+<a class="btn-primary" href="{{.Base}}/sites/new"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2 V12 M2 7 H12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>新建网站</a>
+</section>
+{{template "flash" .}}
+{{if .Data.Sites}}
+<div class="scroll-x">
+<div class="sites-table">
+<div class="sites-head"><span>网站和链接</span><span>轮流接待</span><span></span><span class="num">今日点击</span><span>状态</span></div>
+{{range .Data.Sites}}
+<div class="sites-row">
+<div class="stack-6">
+<a class="site-name" href="{{$.Base}}/sites/{{.ID}}">{{.Name}}</a>
+<span class="inline-wrap"><span class="muted">{{.LinkText}}</span><button type="button" class="btn btn-sm" data-copy="{{.Link}}">复制链接</button></span>
+</div>
+<div class="cords-cell">{{.Cords}}</div>
+<div class="mini-numbers">
+{{range .Numbers}}<span><span class="strong{{if eq .State "off"}} muted{{end}}">{{.Label}}</span><span class="mini-status mini-{{.State}}">{{.Status}}</span></span>
+{{else}}<span class="muted">还没有号码</span>{{end}}
+</div>
+<span class="big-num"><span class="m-label">今日点击 </span>{{num .Today}}</span>
+<div class="inline-wrap"><span class="chip{{if .Attention}} chip-alert{{end}}">{{.Status}}</span><a class="strong-500" href="{{$.Base}}/sites/{{.ID}}">管理</a></div>
+</div>
+{{end}}
+</div>
+</div>
+{{end}}
+</main>
+{{end}}

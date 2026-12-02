@@ -1,0 +1,28 @@
+{{define "content"}}
+{{$d := .Data}}{{$f := $d.Form}}
+<main class="narrow">
+<div class="page-head">
+<a class="back" href="{{.Base}}/sites/{{$d.SiteID}}">{{$d.SiteName}}</a>
+<h1>编辑号码</h1>
+</div>
+{{template "flash" .}}
+<form class="stack-18 form-block" method="post" action="{{.Base}}/sites/{{$d.SiteID}}/numbers/{{$d.ID}}">
+{{template "csrf" .}}
+<div class="field"><label for="num-phone">WhatsApp 号码（含国家码）</label><input id="num-phone" name="phone" type="tel" value="{{$f.Phone}}" required></div>
+<div class="field"><label for="num-label">备注名</label><input id="num-label" name="label" type="text" maxlength="40" value="{{$f.Label}}" required></div>
+<div class="field narrow-field"><label for="num-weight">权重</label><input id="num-weight" name="weight" type="number" min="1" max="100" value="{{$f.Weight}}" required><span class="hint">权重 2 的号码分到的新访客是权重 1 的两倍。</span></div>
+<div class="inline-wrap gap-16 align-end">
+<div class="field f-time"><label for="num-from">接待开始</label><input id="num-from" name="from" type="time" value="{{$f.From}}"></div>
+<div class="field f-time"><label for="num-to">接待结束</label><input id="num-to" name="to" type="time" value="{{$f.To}}"></div>
+</div>
+<p class="hint">两个时间都留空表示全天接待。20:00 至 08:00 这样的时段会跨过午夜。</p>
+<div><button type="submit" class="btn-primary">保存修改</button></div>
+</form>
+<section class="danger">
+<div class="danger-row">
+<div class="danger-text"><span class="strong">删除号码</span><span class="muted">这个号码不再接待新访客，记住它的老访客下次点击时会转分配给其他号码。统计数据会保留。</span></div>
+<form method="post" action="{{.Base}}/sites/{{$d.SiteID}}/numbers/{{$d.ID}}/delete" data-confirm="确定删除号码“{{$f.Label}}”吗？">{{template "csrf" .}}<button type="submit" class="btn btn-danger">删除号码</button></form>
+</div>
+</section>
+</main>
+{{end}}

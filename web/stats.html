@@ -1,0 +1,119 @@
+{{define "header-extra"}}
+{{$f := .Data.F}}
+<form class="filters" method="get" action="{{.Base}}/">
+<label class="pill-select"><span class="sr-only">时间范围</span><select name="p">{{range $f.Periods}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{template "chevron"}}</label>
+<span class="custom-range"{{if ne $f.Period "custom"}} hidden{{end}}><input type="date" name="from" value="{{$f.From}}" aria-label="开始日期"><span>至</span><input type="date" name="to" value="{{$f.To}}" aria-label="结束日期"><button type="submit" class="btn">应用</button></span>
+<label class="pill-select"><span class="sr-only">网站</span><select name="site">{{range $f.Sites}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{template "chevron"}}</label>
+<label class="pill-select"><span class="sr-only">号码</span><select name="number"><option value="">全部号码</option>{{range $f.Numbers}}<optgroup label="{{.Label}}">{{range .Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}</select>{{template "chevron"}}</label>
+<noscript><button type="submit" class="btn">应用</button></noscript>
+</form>
+{{end}}
+{{define "chevron"}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 L6 8 L10 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>{{end}}
+
+{{define "content"}}
+{{$d := .Data}}
+<main class="wide">
+<section class="stats-hero">
+<h1 class="h1-stats">{{$d.Headline}}</h1>
+{{if $d.Groups}}<p class="lead">每根线从网站连到它的一个号码，线越粗，这个号码分到的新访客越多。橙色线指向每个网站下一位接待的号码。</p>{{end}}
+</section>
+{{template "flash" .}}
+
+{{if $d.Groups}}
+<div class="scroll-x">
+<div class="board-stats">
+{{range $d.Groups}}
+<div class="group">
+<div class="group-site"><span class="strong big-16">{{.Name}}</span><span class="muted small">{{.Sub}}</span><span class="jack jack-site"></span></div>
+<div class="group-cords">{{.Cords}}</div>
+<div class="group-rows">
+{{range .Rows}}
+<div class="group-row">
+<span class="jack jack-{{.State}}"></span>
+<span class="who"><span class="who-name">{{.Label}}</span><span class="who-phone">{{.Phone}}</span></span>
+<span class="share"><span class="strong-500 tabular">{{.Share}} 新访客</span><span class="track"><span class="fill fill-{{.State}} bw{{.W}}"></span></span></span>
+<span class="chip chip-{{.State}}">{{.Status}}</span>
+</div>
+{{end}}
+</div>
+</div>
+{{end}}
+</div>
+</div>
+{{end}}
+
+<section class="tiles" aria-label="各类点击">
+{{range $d.Tiles}}<div class="tile"><span class="tile-label">{{.Label}}</span><span class="tile-value">{{.Value}}</span><span class="tile-change">{{.Change}}</span></div>{{end}}
+</section>
+
+{{if $d.HasData}}
+<section class="charts">
+{{if $d.ShowDaily}}
+<div>
+<div class="chart-head">
+<h2>{{$d.DailyTitle}}</h2>
+<div class="legend"><span><span class="swatch swatch-new"></span>新访客</span><span><span class="swatch swatch-ret"></span>回访</span></div>
+</div>
+<div class="daily{{if $d.Dense}} dense{{end}}">
+{{range $d.Days}}<div class="day" title="{{.Tip}}"><span class="day-total{{if .Peak}} show{{end}}">{{.Total}}</span><span class="bar-ret bh{{.RetH}}"></span><span class="bar-new bh{{.NewH}}"></span></div>{{end}}
+</div>
+<div class="daily-labels{{if $d.Dense}} dense{{end}}">{{range $d.Days}}<span>{{.Label}}</span>{{end}}</div>
+</div>
+{{end}}
+<div>
+<div class="chart-head">
+<h2>{{$d.HourTitle}}</h2>
+<span class="hint">按小时统计的点击，{{$d.TZ}}</span>
+</div>
+<div class="hours">
+{{range $d.Hours}}<div class="hour" title="{{.Tip}}"><span class="dot l{{.Level}}{{if .Peak}} peak{{end}}"></span><span class="hour-label">{{.Label}}</span></div>{{end}}
+</div>
+<div class="scale-legend"><span>点击少</span><span class="scale"></span><span>点击多</span></div>
+</div>
+</section>
+
+<section class="lists">
+{{range $d.Lists}}
+<div>
+<h2>{{.Title}}</h2>
+<div class="list">
+{{range .Rows}}<div class="list-row"><div class="list-line"><span>{{.Label}}</span><span class="list-val">{{.Value}}<span class="list-pct">{{.Pct}}</span></span></div><span class="track"><span class="fill bw{{.W}}"></span></span></div>{{end}}
+</div>
+</div>
+{{end}}
+</section>
+
+{{if $d.Numbers}}
+<section class="section">
+<h2>各号码</h2>
+<div class="scroll-x">
+<table class="data">
+<thead><tr><th>号码</th><th>网站</th><th class="num">分到的新访客</th><th class="num">回访</th><th class="num">点击</th><th class="num">占比</th></tr></thead>
+<tbody>
+{{range $d.Numbers}}<tr><td><span class="strong-500">{{.Label}}</span> <span class="muted">{{.Phone}}</span>{{if .Deleted}} <span class="tag">已删除</span>{{end}}</td><td>{{.Site}}</td><td class="num">{{.Assigned}}</td><td class="num">{{.Returning}}</td><td class="num">{{.Clicks}}</td><td class="num">{{.Pct}}</td></tr>{{end}}
+</tbody>
+</table>
+</div>
+</section>
+{{end}}
+{{else}}
+<p class="empty">这段时间还没有点击。链接被点击后，这里会显示每天的趋势、按小时分布，以及国家、设备、打开方式、渠道标记和来源网站。</p>
+{{end}}
+
+<section class="section">
+<h2>最近 100 次点击</h2>
+<p class="hint">包括你自己浏览器的测试点击，它们标为“测试”，不计入上面的统计。</p>
+{{if $d.ClicksNote}}<p class="muted note-top">{{$d.ClicksNote}}</p>{{else}}
+<div class="scroll-x">
+<table class="data">
+<thead><tr><th>时间</th><th>网站</th><th>号码</th><th>类型</th><th>国家</th><th>设备</th><th>打开方式</th><th>渠道标记</th><th>来源网站</th></tr></thead>
+<tbody>
+{{range $d.Clicks}}<tr><td>{{.Time}}</td><td>{{.Site}}</td><td>{{.Number}}</td><td>{{.Kind}}{{if .Test}} <span class="tag">测试</span>{{end}}</td><td>{{.Country}}</td><td>{{.Device}}</td><td>{{.App}}</td><td>{{.Channel}}</td><td>{{.Referrer}}</td></tr>{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+</section>
+<p class="foot-note">时间按 {{$d.TZ}} 计算。</p>
+</main>
+{{end}}

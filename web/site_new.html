@@ -1,0 +1,30 @@
+{{define "content"}}
+{{$f := .Data.Form}}
+<main class="narrow">
+<div class="page-head">
+<a class="back" href="{{.Base}}/sites">全部网站</a>
+<h1>新建网站</h1>
+</div>
+{{template "flash" .}}
+<form class="stack-18 form-block" method="post" action="{{.Base}}/sites/new">
+{{template "csrf" .}}
+<div class="field"><label for="site-name">名称</label><input id="site-name" name="name" type="text" maxlength="60" value="{{$f.Name}}" placeholder="例如 主站" required></div>
+<div class="field">
+<label for="site-slug">链接路径</label>
+<div class="prefixed"><span>{{.Data.LinkHost}}</span><input id="site-slug" name="slug" type="text" maxlength="32" value="{{$f.Slug}}" placeholder="web1" autocapitalize="off" spellcheck="false" required></div>
+<span class="hint">小写字母、数字、- 和 _，最多 32 位。发布后不要再改，否则旧链接会失效。</span>
+</div>
+<div class="field">
+<label for="site-preset">预设消息（可选）</label>
+<textarea id="site-preset" name="message" rows="2">{{$f.Message}}</textarea>
+<span class="hint">链接里没有写消息时使用。</span>
+</div>
+<div class="field">
+<label for="site-fallback">备用网址（可选）</label>
+<input id="site-fallback" name="fallback" type="url" value="{{$f.FallbackURL}}" placeholder="https://">
+<span class="hint">没有可用号码时，访客会被送到这里。留空则显示内置的提示页。</span>
+</div>
+<div><button type="submit" class="btn-primary">创建网站</button></div>
+</form>
+</main>
+{{end}}

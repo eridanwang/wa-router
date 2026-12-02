@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="solo">
+<div class="brand">{{template "logo"}}<span>WA Router</span></div>
+<form class="solo-form login" method="post" action="{{.Base}}/login">
+<div class="stack-6">
+<h1>登录</h1>
+<p class="muted">{{.Data.Host}} 的管理后台</p>
+</div>
+<div class="field">
+<label for="signin-password">密码</label>
+<input id="signin-password" name="password" type="password" autocomplete="current-password" required autofocus{{if .Error}} class="invalid" aria-describedby="signin-error"{{end}}>
+{{if .Error}}<span id="signin-error" class="error-inline">{{.Error}}</span>{{end}}
+</div>
+<button type="submit" class="btn-primary">登录</button>
+<p class="small muted">忘记密码？在服务器上运行 reset-admin，部署文档里有具体步骤。</p>
+</form>
+</div>
+{{end}}

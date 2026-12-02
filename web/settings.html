@@ -1,0 +1,93 @@
+{{define "content"}}
+{{$d := .Data}}
+<main class="medium">
+<h1 class="page-title">设置</h1>
+{{template "flash" .}}
+
+<section class="setting">
+<div class="setting-intro"><h2>链接</h2><p class="muted">后台显示、复制和生成的所有链接都以这个域名开头。</p></div>
+<form class="setting-body" method="post" action="{{.Base}}/settings/link">
+{{template "csrf" .}}
+<div class="field"><label for="set-domain">链接域名</label><input id="set-domain" name="domain" type="url" value="{{$d.LinkDomain}}" placeholder="https://{{$d.Host}}"></div>
+<div><button type="submit" class="btn-primary">保存</button></div>
+</form>
+</section>
+
+<section class="setting">
+<div class="setting-intro"><h2>时区与访客记忆</h2><p class="muted">统计的日期、按小时分布和每个号码的工作时间都按这个时区计算。</p></div>
+<form class="setting-body setting-row" method="post" action="{{.Base}}/settings/time">
+{{template "csrf" .}}
+<div class="field grow-2"><label for="set-tz">时区</label><select id="set-tz" name="tz">{{range $d.Timezones}}<option value="{{.Name}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>
+<div class="field grow-1"><label for="set-memory">访客记忆天数</label><input id="set-memory" name="memory" type="number" min="1" max="400" value="{{$d.MemoryDays}}" required></div>
+<p class="hint full">只列出整点时差的时区。记忆从访客最后一次点击算起，可设 1 到 400 天。</p>
+<div><button type="submit" class="btn-primary">保存</button></div>
+</form>
+</section>
+
+<section class="setting">
+<div class="setting-intro"><h2>后台地址</h2><p class="muted">用别人猜不到的路径，扫描程序就找不到登录页。</p></div>
+<form class="setting-body" method="post" action="{{.Base}}/settings/path" data-confirm="保存后后台立即换到新路径，旧地址会失效。请先记下新地址。确定修改吗？">
+{{template "csrf" .}}
+<div class="field">
+<label for="set-path">后台路径</label>
+<div class="prefixed"><span>{{$d.Host}}</span><input id="set-path" name="path" type="text" value="{{$d.AdminPath}}" autocapitalize="off" spellcheck="false" required></div>
+<span class="hint">保存后后台立即换到新路径，请先收藏新地址。</span>
+</div>
+<div><button type="submit" class="btn-primary">保存</button></div>
+</form>
+</section>
+
+<section class="setting">
+<div class="setting-intro"><h2>源站保护</h2><p class="muted">只接受经过你自己 Cloudflare 的请求。请求带上密钥头后，才会记录访客国家。</p></div>
+<div class="setting-body">
+<div class="signal-box{{if not $d.Trusted}} quiet{{end}}">
+<span class="dot-jack"></span>
+<span>{{if $d.Trusted}}<span class="strong">这次请求已带上密钥头。</span>{{else}}<span class="strong">这次请求没有带密钥头。</span>{{end}}{{if $d.OriginRequired}}{{if $d.Unprotected}}保护已开启，但程序以 -allow-unprotected 或 -dev 启动，暂时不检查。{{else}}保护已开启，不带密钥头的请求会被拒绝。{{end}}{{else}}保护还没开启，不带密钥头的请求也会照常处理。{{end}}</span>
+</div>
+<div class="field">
+<label for="set-secret">X-Origin-Auth 请求头的密钥</label>
+<div class="inline-fields"><input id="set-secret" type="password" value="{{$d.Secret}}" readonly><button type="button" class="btn" data-reveal="set-secret">显示</button><button type="button" class="btn" data-copy="{{$d.Secret}}">复制</button><form method="post" action="{{.Base}}/settings/secret" data-confirm="生成新密钥后，Cloudflare 规则里的旧值立即失效，需要换成新值。确定生成吗？">{{template "csrf" .}}<button type="submit" class="btn"{{if $d.OriginRequired}} disabled aria-describedby="secret-hint"{{end}}>重新生成</button></form></div>
+<span class="hint" id="secret-hint">怀疑密钥泄露时：先关闭下面的开关，重新生成密钥，在 Cloudflare 规则里换成新值，再打开开关。</span>
+</div>
+<ol class="steps">
+<li>在 Cloudflare 里添加一条请求头转换规则，让每个请求都带上 X-Origin-Auth，值为上面的密钥。</li>
+<li>刷新本页，确认上方提示显示已带上密钥头。</li>
+<li>打开下面的开关。</li>
+</ol>
+<form method="post" action="{{.Base}}/settings/origin"{{if $d.OriginRequired}} data-confirm="关闭后，不经过 Cloudflare 的请求也会被处理。确定关闭吗？"{{end}}>
+{{template "csrf" .}}
+<input type="hidden" name="on" value="{{if $d.OriginRequired}}0{{else}}1{{end}}">
+<button type="submit" class="switch" role="switch" aria-checked="{{$d.OriginRequired}}"{{if and (not $d.OriginRequired) (not $d.Trusted)}} disabled aria-describedby="origin-wait"{{end}}><span class="switch-track"><span class="switch-knob"></span></span>必须带密钥头</button>
+</form>
+{{if and (not $d.OriginRequired) (not $d.Trusted)}}<p class="hint" id="origin-wait">完成第 1 步并刷新本页，看到“已带上密钥头”后才能开启。</p>{{end}}
+</div>
+</section>
+
+<section class="setting">
+<div class="setting-intro"><h2>密码与登录</h2><p class="muted">修改密码后，其他设备上的登录都会退出。</p></div>
+<div class="setting-body">
+<form class="setting-row" method="post" action="{{.Base}}/settings/password">
+{{template "csrf" .}}
+<div class="field full max-360"><label for="set-current">当前密码</label><input id="set-current" name="current" type="password" autocomplete="current-password" required></div>
+<div class="field grow-1"><label for="set-new">新密码（至少 12 位）</label><input id="set-new" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
+<div class="field grow-1"><label for="set-repeat">再次输入新密码</label><input id="set-repeat" name="repeat" type="password" autocomplete="new-password" minlength="12" required></div>
+<div><button type="submit" class="btn-primary">修改密码</button></div>
+</form>
+<form method="post" action="{{.Base}}/settings/sessions" data-confirm="其他设备上的登录都会退出，这台设备保持登录。确定吗？">
+{{template "csrf" .}}
+<button type="submit" class="btn">退出其他设备的登录</button>
+</form>
+</div>
+</section>
+
+<section class="setting">
+<div class="setting-intro"><h2>系统状态</h2><p class="muted">{{if $d.Problems}}有需要处理的问题，见下方。链接一直正常跳转，受影响的只是统计。{{else}}一切正常。如果出现写入错误或丢弃的点击，说明那段时间的统计丢失了，但链接一直正常跳转。{{end}}</p></div>
+<div class="setting-body">
+<div class="status-grid">
+{{range $d.Status}}<div class="status-item"><span>{{.Label}}</span><span>{{.Value}}</span></div>{{end}}
+</div>
+{{if $d.Problems}}<ul class="problems">{{range $d.Problems}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>
+</section>
+</main>
+{{end}}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Title}} · WA Router</title>
+<link rel="stylesheet" href="{{.Base}}/static/app.css?v={{.V}}">
+<script src="{{.Base}}/static/app.js?v={{.V}}" defer></script>
+</head>
+<body>
+{{if .Nav}}
+<header class="top">
+<a class="brand" href="{{.Base}}/">{{template "logo"}}<span>WA Router</span></a>
+<nav class="nav" aria-label="主导航">
+<a href="{{.Base}}/"{{if eq .Nav "stats"}} aria-current="page"{{end}}>统计</a>
+<a href="{{.Base}}/sites"{{if eq .Nav "sites"}} aria-current="page"{{end}}>网站</a>
+<a href="{{.Base}}/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>设置</a>
+</nav>
+<div class="top-end">
+{{block "header-extra" .}}{{end}}
+<form method="post" action="{{.Base}}/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn">退出登录</button></form>
+</div>
+</header>
+{{end}}
+{{template "content" .}}
+</body>
+</html>
+{{define "logo"}}<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="14" r="6" fill="none" stroke="#17191e" stroke-width="2.5"/><circle cx="9" cy="14" r="2" fill="#17191e"/><path d="M15 14 C20 14 20 6 26 6" fill="none" stroke="#ee5a24" stroke-width="3" stroke-linecap="round"/></svg>{{end}}
+{{define "flash"}}{{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}{{if .Error}}<p class="alert" role="alert">{{.Error}}</p>{{end}}{{end}}
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}

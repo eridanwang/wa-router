@@ -1,0 +1,119 @@
+{{define "content"}}
+{{$d := .Data}}{{$s := $d.Site}}
+<main class="wide">
+<section class="site-top">
+<a class="back" href="{{.Base}}/sites">全部网站</a>
+<div class="title-row">
+<div class="inline-wrap gap-20"><h1>{{$s.Name}}</h1><span class="chip{{if $s.Attention}} chip-alert{{end}}">{{$s.Status}}</span></div>
+<form method="post" action="{{.Base}}/sites/{{$s.ID}}/toggle"{{if $s.Enabled}} data-confirm="关闭后，访客会被送到备用网址，没有备用网址时显示提示页。确定关闭这个网站吗？"{{end}}>
+{{template "csrf" .}}
+<button type="submit" class="switch" role="switch" aria-checked="{{$s.Enabled}}"><span class="switch-track"><span class="switch-knob"></span></span>{{if $s.Enabled}}网站已开启{{else}}网站已关闭{{end}}</button>
+</form>
+</div>
+<div class="inline-wrap link-row"><span class="link-big">{{$s.LinkText}}</span><button type="button" class="btn" data-copy="{{$s.Link}}">复制链接</button></div>
+</section>
+{{template "flash" .}}
+
+<section class="board">
+{{if $s.Numbers}}
+<div class="scroll-x">
+<div class="patch">
+<span class="patch-gap"></span>
+<div class="patch-head"><span>号码</span><span class="num">权重</span><span>工作时间</span><span class="num">今日新访客</span><span>状态</span><span></span></div>
+<div class="patch-site"><span class="strong big-16">/{{$s.Slug}}</span><span class="muted small">按权重轮流接待</span><span class="jack jack-site"></span></div>
+<div class="patch-cords">{{$s.Cords}}</div>
+<div class="patch-rows">
+{{range $s.Numbers}}
+<div class="patch-row">
+<span class="jack jack-{{.State}}"></span>
+<span class="who"><span class="who-name">{{.Label}}</span><span class="who-phone">{{.Phone}}</span></span>
+<span class="num tabular"><span class="m-label">权重 </span>{{.Weight}}</span>
+<span class="tabular nowrap">{{.Hours}}</span>
+<span class="num strong tabular"><span class="m-label">今日新访客 </span>{{num .Today}}</span>
+<span class="chip chip-{{.State}}">{{.Status}}</span>
+<span class="row-buttons">
+<a class="btn btn-row" href="{{$.Base}}/sites/{{$s.ID}}/numbers/{{.ID}}">编辑</a>
+<form method="post" action="{{$.Base}}/sites/{{$s.ID}}/numbers/{{.ID}}/toggle">{{template "csrf" $}}<button type="submit" class="btn btn-row">{{if .Enabled}}暂停{{else}}恢复{{end}}</button></form>
+</span>
+</div>
+{{end}}
+</div>
+</div>
+</div>
+{{else}}
+<p class="empty">这个网站还没有号码。在下面添加第一个，链接就能开始接待访客。</p>
+{{end}}
+</section>
+
+<form class="panel add-number" id="add" method="post" action="{{.Base}}/sites/{{$s.ID}}/numbers">
+{{template "csrf" .}}
+<div class="field f-phone"><label for="add-phone">WhatsApp 号码（含国家码）</label><input id="add-phone" name="phone" type="tel" value="{{$d.Add.Phone}}" placeholder="+1 202 555 0143" required></div>
+<div class="field f-label"><label for="add-label">备注名</label><input id="add-label" name="label" type="text" maxlength="40" value="{{$d.Add.Label}}" placeholder="例如 Blessing" required></div>
+<div class="field f-weight"><label for="add-weight">权重</label><input id="add-weight" name="weight" type="number" min="1" max="100" value="{{$d.Add.Weight}}" required></div>
+<div class="field f-time"><label for="add-from">接待开始</label><input id="add-from" name="from" type="time" value="{{$d.Add.From}}"></div>
+<div class="field f-time"><label for="add-to">接待结束</label><input id="add-to" name="to" type="time" value="{{$d.Add.To}}"></div>
+<button type="submit" class="btn-primary">添加号码</button>
+{{if $d.AddError}}<p class="error-inline full" role="alert">{{$d.AddError}}</p>{{end}}
+<p class="hint full">两个时间都留空表示全天接待。20:00 至 08:00 这样的时段会跨过午夜。</p>
+</form>
+
+<section class="two-col">
+<div class="stack-16 generator" data-base="{{$s.Link}}" data-preset="{{$d.Preset}}">
+<h2 class="h2">生成带消息的链接</h2>
+<div class="field">
+<div class="label-row"><label for="gen-msg">访客聊天框里的预填内容，回车可换行</label><span class="count"><span data-out="count">0</span> / 1,000</span></div>
+<textarea id="gen-msg" rows="3"></textarea>
+</div>
+<div class="field">
+<label for="gen-tag">渠道标记（可选）</label>
+<input id="gen-tag" class="tag-input" type="text" maxlength="64" placeholder="fb_ad1" autocapitalize="off" spellcheck="false">
+<span class="hint">只能用字母、数字和 _ . -，其他字符会被去掉。</span>
+</div>
+<div class="gen-box">
+<span class="hint">你的链接，共 <span data-out="length">0</span> 个字符</span>
+<span class="gen-link" data-out="link">{{$s.Link}}</span>
+<span class="gen-warn" data-out="warn" hidden>超过 2,000 个字符的链接可能被广告平台或代理截断，请缩短消息。</span>
+<div><button type="button" class="btn-primary" data-out="copy" data-copy="{{$s.Link}}">复制链接</button></div>
+</div>
+<div class="stack-8">
+<span class="hint" data-out="preview-label">{{if $d.Preset}}链接里没有消息，将使用网站的预设消息{{else}}链接里没有消息，网站也没有预设消息，聊天框会是空的{{end}}</span>
+<span class="preview" data-out="preview">{{$d.Preset}}</span>
+</div>
+</div>
+
+<form class="stack-18" id="settings" method="post" action="{{.Base}}/sites/{{$s.ID}}" data-slug="{{$s.Slug}}">
+{{template "csrf" .}}
+<h2 class="h2">网站设置</h2>
+{{if $d.FormError}}<p class="error-inline" role="alert">{{$d.FormError}}</p>{{end}}
+<div class="field"><label for="site-name">名称</label><input id="site-name" name="name" type="text" maxlength="60" value="{{$d.Form.Name}}" required></div>
+<div class="field">
+<label for="site-slug">链接路径</label>
+<div class="prefixed"><span>{{$d.LinkHost}}</span><input id="site-slug" name="slug" type="text" maxlength="32" value="{{$d.Form.Slug}}" autocapitalize="off" spellcheck="false" required></div>
+<span class="hint">修改后，所有已发布的 {{$s.Slug}} 链接都会失效。</span>
+</div>
+<div class="field">
+<label for="site-preset">预设消息</label>
+<textarea id="site-preset" name="message" rows="2">{{$d.Form.Message}}</textarea>
+<span class="hint">链接里没有写消息时使用。</span>
+</div>
+<div class="field">
+<label for="site-fallback">备用网址</label>
+<input id="site-fallback" name="fallback" type="url" value="{{$d.Form.FallbackURL}}" placeholder="https://">
+<span class="hint">没有可用号码时，访客会被送到这里。留空则显示内置的提示页。</span>
+</div>
+<div><button type="submit" class="btn-primary">保存修改</button></div>
+</form>
+</section>
+
+<section class="danger">
+<div class="danger-row">
+<div class="danger-text"><span class="strong">重置访客记忆</span><span class="muted">这个网站的所有访客下次点击时都会重新分配。记忆时长为 {{$d.MemoryDays}} 天，可在设置里修改。</span></div>
+<form method="post" action="{{.Base}}/sites/{{$s.ID}}/reset" data-confirm="确定重置这个网站的访客记忆吗？所有访客下次点击时都会重新分配。">{{template "csrf" .}}<button type="submit" class="btn">重置记忆</button></form>
+</div>
+<div class="danger-row">
+<div class="danger-text"><span class="strong">删除网站</span><span class="muted">链接立即失效。统计数据会保留，并继续显示这个网站的名称。</span></div>
+<form method="post" action="{{.Base}}/sites/{{$s.ID}}/delete" data-confirm="确定删除网站“{{$s.Name}}”吗？它的链接会立即失效。">{{template "csrf" .}}<button type="submit" class="btn btn-danger">删除网站</button></form>
+</div>
+</section>
+</main>
+{{end}}
