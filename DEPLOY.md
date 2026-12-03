@@ -44,6 +44,8 @@ The run user must own the data directory: the program refuses to start otherwise
 2. In Cloudflare, create an Origin CA certificate for the domain under **SSL/TLS → Origin Server**. Cloudflare sends no expiry notification, so note the expiry date ([Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/)).
 3. Paste the certificate and its private key into the project's SSL screen.
 
+A Let's Encrypt certificate issued on the project's SSL screen works too. Choose DNS verification with the Cloudflare DNS API, so the panel can renew the certificate on its own. Let's Encrypt certificates are valid for a few months at most, and once step 5 sets Full (strict), an expired certificate makes Cloudflare answer 526 for every link.
+
 ## 4. First sign-in
 
 1. Start the project and open its log. Two lines carry what you need:
@@ -63,10 +65,10 @@ Publish the links only after step 5. Until the Cloudflare header rule is in plac
 ## 5. Cloudflare settings
 
 - **DNS**: the domain's record is proxied (orange cloud).
-- **SSL/TLS**: encryption mode Full (strict). Always Use HTTPS: on. When other hostnames of the zone need a different mode, keep the zone's mode and give the link domain its own with a Configuration Rule (**Rules → Overview → Create rule → Configuration Rule**, available on the Free plan): match hostname equals the link domain, and set SSL to Strict ([per-hostname encryption mode](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)). Install the origin certificate before the rule takes effect, or the domain answers 526.
+- **SSL/TLS**: encryption mode Full (strict). Always Use HTTPS: on, so `http://` addresses are redirected to HTTPS before they reach the server. When other hostnames of the zone need a different mode, keep the zone's mode and give the link domain its own with a Configuration Rule (**Rules → Overview → Create rule → Configuration Rule**, available on the Free plan): match hostname equals the link domain, and set SSL to Strict ([per-hostname encryption mode](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)). Install the origin certificate before the rule takes effect, or the domain answers 526.
 - **Origin protection**, so only requests that come through your Cloudflare zone are served and the visitor's country and address can be trusted:
   1. In **设置 → 源站保护**, copy the secret.
-  2. In Cloudflare, add a request header transform rule (**Rules → Overview → Create rule → Request Header Transform Rule**) that sets the static header `X-Origin-Auth` to that secret ([request header modification](https://developers.cloudflare.com/rules/transform/request-header-modification/)). Match only the link domain (hostname equals the domain), so the secret never reaches the origins of other hostnames in the zone.
+  2. In Cloudflare, add a request header transform rule (**Rules → Overview → Create rule → Request Header Transform Rule**) that sets the static header `X-Origin-Auth` to that secret ([request header modification](https://developers.cloudflare.com/rules/transform/request-header-modification/)), with the custom filter expression `(http.host eq "<domain>" and ssl)`. The hostname keeps the secret away from the origins of other hostnames in the zone. `ssl` keeps it off unencrypted connections: for a visitor on `http://`, Cloudflare reaches the origin over plain HTTP even in Full (strict) mode, so such a request arrives without the secret and gets 403, unless Always Use HTTPS redirected it first.
   3. Reload the Settings page. When it says 这次请求已带上密钥头 (this request carries the header), switch on 必须带密钥头 (header required). The switch stays disabled until the header arrives, so a broken rule cannot lock you out.
 - **Bot Fight Mode**: off. It cannot be skipped for individual paths, and Cloudflare notes it may challenge mobile app traffic, which includes in-app browsers ([Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)).
 - **Caching**: no rule is needed; Cloudflare does not cache responses that carry `Cache-Control: no-store` or `Set-Cookie`, and every link response does. Never add a Cache Everything rule for this domain ([default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)).
@@ -81,7 +83,7 @@ Publish the links only after step 5. Until the Cloudflare header rule is in plac
 - [ ] A request to the server's IP address without the secret header gets 403: `curl -sk -o /dev/null -w '%{http_code}\n' -H 'Host: <domain>' https://<server ip>/<slug>`.
 - [ ] Port 8090 is unreachable from outside the server.
 - [ ] On the server, `curl -s http://127.0.0.1:8090/healthz` prints `ok`.
-- [ ] After `pkill -f /www/wwwroot/wa-router/wa-router`, the panel starts the program again within one minute. If it does not, run it under systemd as described below.
+- [ ] After `pkill -KILL -f /www/wwwroot/wa-router/wa-router`, the panel starts the program again within one minute. `-KILL` ends the program the way a crash does; a plain `pkill` asks it to stop cleanly, which a process supervisor may treat as a deliberate stop. If the panel does not restart it, run it under systemd as described below.
 - [ ] The next day, `/www/wwwroot/wa-router/data/backups/` holds a backup.
 
 Your own browser is marked when you sign in, and its clicks on the links are logged as 测试 (test) and not counted. Use a phone that has never signed in for the checks above.
@@ -164,6 +166,7 @@ When protection is on and the Cloudflare rule is missing or changed, every reque
 | --- | --- | --- |
 | 502 Bad Gateway | The program is not running, or the project port differs from `-addr` | Start the project, make the two match, read the project log |
 | 403 on every link | Protection is on but the header is missing or wrong | Check the transform rule's value; see "Locked out by origin protection" |
+| 403 on `http://` addresses only | Always Use HTTPS is off, and the header rule adds the secret to HTTPS requests only | Turn on Always Use HTTPS, or publish `https://` links |
 | Country column empty | Requests do not carry the secret header, so Cloudflare's headers are not trusted | Check that the transform rule exists and its value matches the secret in Settings |
 | Every visitor gets the same number | A cache rule is caching the redirects | Remove that rule for this domain |
 | 400 Bad Request on one link | The link contains a `%` that is not followed by two hexadecimal digits | Write `%` as `%25`, or make the link with the generator |
